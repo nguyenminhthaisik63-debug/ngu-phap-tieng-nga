@@ -12,100 +12,93 @@
 :root{--bg:#f6f7fb;--card:#fff;--tx:#1f2430;--mut:#6b7280;--bd:#dfe3ee;--pri:#4f46e5}
 @media(prefers-color-scheme:dark){:root{--bg:#14161c;--card:#1d2029;--tx:#e8eaf0;--mut:#9aa1b2;--bd:#2d3140;--pri:#6366f1}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
-header{padding:8px 12px;display:flex;gap:8px;align-items:center;background:var(--card);border-bottom:1px solid var(--bd);overflow-x:auto;white-space:nowrap;scrollbar-width:none}
-header::-webkit-scrollbar{display:none}
-header>*{flex:none}
-h1{font-size:16px;margin:0 6px 0 0}
-button,select,input,textarea{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 12px;min-height:38px}
+body{margin:0;font:14px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+
+/* Thanh trên cùng dàn đều nhiều dòng, không bắt buộc lướt ngang */
+header{padding:6px 10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:var(--card);border-bottom:1px solid var(--bd);position:relative;z-index:15}
+h1{font-size:15px;margin:0 4px 0 0;font-weight:700}
+button,select,input,textarea{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:9px;padding:6px 10px;min-height:34px}
 button,select{cursor:pointer;touch-action:manipulation}
 button:hover,button:active{border-color:var(--pri)}
 button.primary{background:var(--pri);color:#fff;border-color:var(--pri)}
 button.link-btn{border-color:#0ea5e9;color:#0284c7}
 @media(prefers-color-scheme:dark){button.link-btn{border-color:#38bdf8;color:#38bdf8}}
+.chk{display:inline-flex;align-items:center;gap:5px;cursor:pointer;padding:4px 8px;border:1px solid var(--bd);border-radius:9px;background:var(--card);min-height:34px;font-size:13px}
+.chk input{width:16px;height:16px;min-height:auto;margin:0}
+.zoom{display:inline-flex;gap:3px;align-items:center}
+.zoom button{min-width:32px;padding:5px 7px;min-height:34px}
+.hint{color:var(--mut);font-size:12px}
+
+/* Menu phụ gọn gàng không chiếm chỗ thanh trên cùng */
+.more-wrap{position:relative;display:inline-block}
+.more-menu{display:none;position:fixed;top:52px;right:10px;z-index:40;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px;box-shadow:0 12px 30px rgba(0,0,0,.22);flex-direction:column;gap:6px;min-width:210px;max-height:calc(100dvh - 70px);overflow-y:auto}
+.more-menu.open{display:flex}
+.more-menu button{width:100%;text-align:left;justify-content:flex-start}
+
 main{flex:1;display:flex;min-height:0;position:relative}
 #map{flex:1;overflow:auto;touch-action:none;cursor:grab;position:relative;user-select:none}
 #map:active{cursor:grabbing}
-#panel{width:440px;padding:16px;background:var(--card);border-left:1px solid var(--bd);overflow-y:auto;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+#panel{width:420px;padding:14px 16px;background:var(--card);border-left:1px solid var(--bd);overflow-y:auto;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 #panel label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:12px 0 4px}
 #panel input,#panel textarea{width:100%;font-size:16px}
 #panel textarea{resize:vertical}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .row button{flex:1;min-width:110px}
-.hint{color:var(--mut);font-size:13px}
 svg text{pointer-events:none}
 .nd{cursor:pointer}
-#panel .close{float:right;padding:6px 12px;min-height:34px}
-.zoom{display:flex;gap:4px}
-.zoom button{min-width:38px;padding:6px}
+#panel .close{float:right;padding:5px 10px;min-height:32px}
 
-/* Thanh công cụ nổi cho bút & cảm ứng */
-#fab{position:fixed;bottom:20px;left:20px;z-index:20;display:none;gap:8px;background:var(--card);padding:8px;border-radius:14px;border:1px solid var(--bd);box-shadow:0 8px 24px rgba(0,0,0,.15)}
+/* Thanh công cụ nổi cho cảm ứng & bút */
+#fab{position:fixed;bottom:16px;left:16px;z-index:20;display:none;gap:6px;background:var(--card);padding:6px 8px;border-radius:14px;border:1px solid var(--bd);box-shadow:0 8px 24px rgba(0,0,0,.15)}
 #fab.show{display:flex;flex-wrap:wrap}
-#fab button{padding:8px 12px;font-size:14px;font-weight:500}
-
-/* Khu vực bảng vẽ viết tay (Stylus Canvas) */
-.sketch-wrap{margin-top:8px;border:1.5px solid var(--bd);border-radius:12px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
-.sketch-wrap.fullscreen{position:fixed;inset:12px;z-index:100;margin:0;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.45)}
-.sketch-bar{display:flex;gap:6px;padding:8px;background:var(--card);border-bottom:1px solid var(--bd);align-items:center;flex-wrap:wrap}
-.swatch{width:28px;height:28px;min-height:28px;border-radius:50%;padding:0;border:2px solid transparent}
-.swatch.active{border-color:var(--tx);transform:scale(1.12)}
-.sketch-bar button.tool{padding:5px 10px;min-height:32px;font-size:13px}
-.sketch-bar button.tool.active{background:var(--pri);color:#fff;border-color:var(--pri)}
-#pad{display:block;width:100%;height:300px;touch-action:none;cursor:crosshair;background-image:radial-gradient(var(--bd) 1px,transparent 1px);background-size:18px 18px}
-.sketch-wrap.fullscreen #pad{flex:1;height:auto}
-.sketch-resize{height:18px;background:var(--card);border-top:1px solid var(--bd);display:flex;align-items:center;justify-content:center;cursor:ns-resize;touch-action:none;color:var(--mut);font-size:12px;user-select:none}
-.sketch-wrap.fullscreen .sketch-resize{display:none}
+#fab button{padding:7px 11px;font-size:13px;font-weight:500;min-height:34px}
 
 /* Ảnh đính kèm trong từng nhánh */
-.pic-box{margin-top:8px;border:1.5px solid var(--bd);border-radius:12px;padding:10px;background:var(--bg)}
-.pic-box img{display:block;max-width:100%;max-height:240px;border-radius:8px;margin-top:10px;object-fit:contain}
+.pic-box{margin-top:6px;border:1.5px solid var(--bd);border-radius:12px;padding:10px;background:var(--bg)}
+.pic-box img{display:block;max-width:100%;max-height:280px;border-radius:8px;margin-top:10px;object-fit:contain}
 .pic-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 
-/* Chế độ xoay dọc / màn hình nhỏ trên Tablet */
 @media(max-width:900px){
   main{flex-direction:column}
-  #panel{width:100%;height:56%;border-left:0;border-top:1px solid var(--bd)}
+  #panel{width:100%;height:52%;border-left:0;border-top:1px solid var(--bd)}
   #panel.empty{display:none}
-  #fab{bottom:calc(56% + 12px);left:12px;right:12px;justify-content:center}
-  #fab.no-panel{bottom:16px}
+  #fab{bottom:calc(52% + 10px);left:10px;right:10px;justify-content:center}
+  #fab.no-panel{bottom:12px}
 }
-
-/* Tìm kiếm nhanh & trạng thái đồng bộ */
-#searchBox{min-width:150px;max-width:220px;padding:6px 10px;min-height:36px;font-size:14px}
-#searchRes{position:fixed;top:56px;left:12px;z-index:40;width:min(380px,calc(100vw - 24px));max-height:60vh;overflow-y:auto;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.22);display:none;padding:6px}
-#searchRes.show{display:block}
-.sr-item{padding:8px 10px;border-radius:8px;cursor:pointer;border-bottom:1px solid var(--bd)}
-.sr-item:last-child{border-bottom:0}
-.sr-item:hover{background:var(--bg)}
-.sr-item b{display:block;font-size:14px}
-.sr-item small{color:var(--mut);font-size:12px}
 </style>
 </head>
 <body>
 <header>
-  <h1>🧠 Sơ đồ tư duy · Ментальные карты</h1>
-  <input id="searchBox" type="search" placeholder="🔍 Tìm ngữ pháp..." autocomplete="off"><select id="sel"></select>
-  <button id="backParent" class="link-btn" style="display:none">↖ Về sơ đồ chính</button>
-  <button id="addMap">+ Sơ đồ mới</button>
-  <button id="delMap">Xóa sơ đồ</button>
-  <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="hideV" style="width:18px;height:18px;min-height:auto"> Ẩn tiếng Việt</label>
-  <span class="zoom"><button id="zo" title="Thu nhỏ">−</button><button id="zReset" title="100%">100%</button><button id="zi" title="Phóng to">+</button></span>
-  <button id="exp">Xuất JSON</button>
-  <button id="imp">Nhập JSON</button>
-  <button id="reset">Mặc định</button>
-  <button id="login">Đăng nhập Google</button>
-  <button id="syncNow" style="display:none" title="Đồng bộ ngay">🔄 Đồng bộ</button>
-  <span id="syncStat" class="hint"></span>
+  <h1>🧠 Ментальные карты</h1>
+  <select id="sel"></select>
+  <button id="backParent" class="link-btn" style="display:none">↖ Sơ đồ chính</button>
+  <button id="addMap" class="primary">+ Sơ đồ</button>
+  <button id="rvBtn">🔁 Ôn tập (0)</button>
+  <label class="chk"><input type="checkbox" id="hideV"> Ẩn Việt</label>
+  <span class="zoom">
+    <button id="zo" title="Thu nhỏ">−</button>
+    <button id="zReset" title="100%">100%</button>
+    <button id="zi" title="Phóng to">+</button>
+  </span>
+  <div class="more-wrap">
+    <button id="moreBtn" title="Thêm tùy chọn">⋯ Thêm</button>
+    <div class="more-menu" id="moreMenu">
+      <button id="delMap">🗑 Xóa sơ đồ hiện tại</button>
+      <button id="exp">⬇ Xuất JSON</button>
+      <button id="imp">⬆ Nhập JSON</button>
+      <button id="reset">↺ Đặt lại mặc định</button>
+      <button id="login">🔑 Đăng nhập Google</button>
+      <span id="syncStat" class="hint" style="padding:2px 6px"></span>
+    </div>
+  </div>
   <input type="file" id="file" accept=".json" hidden>
 </header>
-<div id="searchRes"></div>
 <main>
   <div id="map"></div>
   <div id="fab">
     <button id="fab_add" class="primary">+ Nhánh con</button>
     <button id="fab_link" class="link-btn">🔗 Tách / Mở sơ đồ</button>
-    <button id="fab_draw">✍️ Viết tay</button>
+    <button id="fab_pic">📷 Gán ảnh</button>
     <button id="fab_tg">Thu gọn / Mở</button>
     <button id="fab_del">Xóa</button>
   </div>
@@ -114,7 +107,7 @@ svg text{pointer-events:none}
 <script>
 const KEY='ru-grammar-maps-v1';
 const uid=()=>'n_'+Math.random().toString(36).slice(2,9)+Date.now().toString(36);
-const N=(t,v,n,e,c,img,pic,id)=>({id:id||uid(),t,v:v||'',n:n||'',e:e||[],c:c||[],img:img||'',pic:pic||''});
+const N=(t,v,n,e,c,pic,id)=>({id:id||uid(),t,v:v||'',n:n||'',e:e||[],c:c||[],pic:pic||''});
 
 const DEFAULT=[
 N('Падежи','6 cách (格)','Русский язык: 6 падежей. Danh từ, tính từ, đại từ biến đổi theo cách.',[],[
@@ -179,28 +172,26 @@ function ensureIds(node){
   (node.c||[]).forEach(ensureIds);
 }
 
-// Liên kết các node có cùng id ở các sơ đồ khác nhau thành cùng 1 tham chiếu sống trong bộ nhớ
 function linkSharedNodes(list){
   list.forEach(ensureIds);
   const rootMap=new Map();
   list.forEach(m=>{
     if(!rootMap.has(m.id))rootMap.set(m.id,m);
   });
-  function relink(node,isRoot){
+  function relink(node){
     if(!node.c)node.c=[];
     node.c=node.c.map(child=>{
       if(rootMap.has(child.id)&&rootMap.get(child.id)!==child){
         return rootMap.get(child.id);
       }
-      relink(child,false);
+      relink(child);
       return child;
     });
   }
-  list.forEach(m=>relink(m,true));
+  list.forEach(m=>relink(m));
   return list;
 }
 
-// Tìm sơ đồ cha chứa nút gốc của sơ đồ hiện tại (nếu có)
 function findParentMapInfo(targetId){
   for(let i=0;i<maps.length;i++){
     if(maps[i].id===targetId)continue;
@@ -225,13 +216,7 @@ function load(){
   }catch(e){}
   return linkSharedNodes(JSON.parse(JSON.stringify(DEFAULT)));
 }
-function save(){
-  try{
-    localStorage.setItem(KEY,JSON.stringify(maps));
-  }catch(e){
-    alert('Bộ nhớ trình duyệt đã đầy (quá ~5MB). Hãy xuất JSON dự phòng hoặc bớt ảnh đính kèm để tránh mất dữ liệu!');
-  }
-}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(maps))}catch(e){}}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const cut=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
 
@@ -248,7 +233,7 @@ function render(){
   const backBtn=$('backParent');
   if(parentInfo){
     backBtn.style.display='inline-block';
-    backBtn.textContent='↖ Về: '+cut(maps[parentInfo.mapIdx].t,18);
+    backBtn.textContent='↖ '+cut(maps[parentInfo.mapIdx].t,14);
     backBtn.onclick=()=>{cur=parentInfo.mapIdx;sel=parentInfo.node;fillSel();render();panel()};
   }else{
     backBtn.style.display='none';
@@ -276,10 +261,10 @@ function render(){
     const fill=isRoot?'var(--pri)':`hsl(${o.hue} 60% 50% / .18)`;
     const stroke=isRoot?'var(--pri)':(linked?'#0ea5e9':`hsl(${o.hue} 60% 50%)`);
     const col=isRoot?'#fff':'var(--tx)';
-    const badge=(linked?' 🔗':'')+(o.n.img?' ✍️':'')+(o.n.pic?' 🖼':'');
+    const badge=(linked?' 🔗':'')+(o.n.pic?' 🖼':'');
     nodes+=`<g class="nd" data-i="${i}" transform="translate(${x} ${y})">
       <rect width="${W}" height="${H}" rx="12" fill="${fill}" stroke="${stroke}" stroke-width="${s?4:(linked?2.4:1.6)}" ${linked?'stroke-dasharray="6 3"':''}/>
-      <text x="12" y="${hideV||!o.n.v?31:21}" font-size="14.5" font-weight="600" fill="${col}">${esc(cut(o.n.t,20))+badge}</text>
+      <text x="12" y="${hideV||!o.n.v?31:21}" font-size="14.5" font-weight="600" fill="${col}">${esc(cut(o.n.t,21))+badge}</text>
       ${hideV||!o.n.v?'':`<text x="12" y="40" font-size="11.5" fill="${col}" opacity=".78">${esc(cut(o.n.v,29))}</text>`}
       ${o.n.c.length?`<g data-tg="${i}"><circle cx="${W}" cy="${H/2}" r="22" fill="transparent"/><circle cx="${W}" cy="${H/2}" r="12" fill="var(--card)" stroke="${stroke}" stroke-width="1.8"/><text x="${W}" y="${H/2+5}" text-anchor="middle" font-size="15" font-weight="bold" fill="var(--tx)">${o.n.x?'+':'−'}</text></g>`:''}
     </g>`;
@@ -328,7 +313,6 @@ function handleNodeLinkAction(node){
     sel=maps[cur];
     fillSel();render();panel();
   }else{
-    // Tách nhánh này thành sơ đồ riêng (chia sẻ cùng tham chiếu object để tự động đồng bộ 2 chiều)
     maps.push(node);
     cur=maps.length-1;
     sel=node;
@@ -336,167 +320,36 @@ function handleNodeLinkAction(node){
   }
 }
 
-/* ===== Logic Bảng Vẽ Viết Tay (S Pen / Stylus) ===== */
-let undoStack=[];
-function initSketchPad(){
-  const wrap=$('sketchWrap');
-  const cv=$('pad');
-  if(!cv)return;
-  const ctx=cv.getContext('2d');
-  const dpr=window.devicePixelRatio||1;
-
-  const isDark=matchMedia('(prefers-color-scheme:dark)').matches;
-  let penColor=isDark?'#e8eaf0':'#1f2430';
-  let penWidth=2.5;
-  let isEraser=false;
-  let drawing=false;
-  let penOnly=false;
-  undoStack=[];
-
-  $('sw_auto').style.background=penColor;
-
-  function resizeCanvas(preserveDataUrl){
-    const rect=cv.getBoundingClientRect();
-    if(!rect.width||!rect.height)return;
-    cv.width=rect.width*dpr;
-    cv.height=rect.height*dpr;
-    ctx.setTransform(dpr,0,0,dpr,0,0);
-    ctx.lineCap='round';
-    ctx.lineJoin='round';
-    if(preserveDataUrl){
+function pickImageForNode(node){
+  if(!node)return;
+  const inp=$('node_pic_input');
+  inp.onchange=e=>{
+    const f=e.target.files[0];if(!f)return;
+    const r=new FileReader();
+    r.onload=()=>{
       const im=new Image();
-      im.onload=()=>ctx.drawImage(im,0,0,im.width/dpr,im.height/dpr);
-      im.src=preserveDataUrl;
-    }
-  }
-
-  resizeCanvas(sel.img||'');
-
-  function snapshot(){
-    undoStack.push(cv.toDataURL('image/png'));
-    if(undoStack.length>15)undoStack.shift();
-  }
-
-  function commitImg(){
-    const blank=document.createElement('canvas');
-    blank.width=cv.width;blank.height=cv.height;
-    sel.img=(cv.toDataURL()===blank.toDataURL())?'':cv.toDataURL('image/png');
-    save();
-    render();
-  }
-
-  function getPos(e){
-    const r=cv.getBoundingClientRect();
-    return {x:e.clientX-r.left,y:e.clientY-r.top,p:e.pressure||0.5};
-  }
-
-  cv.onpointerdown=e=>{
-    if(penOnly && e.pointerType!=='pen')return;
-    e.preventDefault();
-    cv.setPointerCapture(e.pointerId);
-    snapshot();
-    drawing=true;
-    const pt=getPos(e);
-    ctx.beginPath();
-    ctx.moveTo(pt.x,pt.y);
-  };
-
-  cv.onpointermove=e=>{
-    if(!drawing)return;
-    if(penOnly && e.pointerType!=='pen')return;
-    e.preventDefault();
-    const pt=getPos(e);
-    ctx.globalCompositeOperation=isEraser?'destination-out':'source-over';
-    ctx.strokeStyle=penColor;
-    const pressureFactor=(e.pointerType==='pen'&&e.pressure>0)?(0.6+e.pressure*0.9):1;
-    ctx.lineWidth=(isEraser?18:penWidth)*pressureFactor;
-    ctx.lineTo(pt.x,pt.y);
-    ctx.stroke();
-  };
-
-  const endStroke=()=>{
-    if(!drawing)return;
-    drawing=false;
-    ctx.closePath();
-    commitImg();
-  };
-  cv.onpointerup=endStroke;
-  cv.onpointercancel=endStroke;
-
-  document.querySelectorAll('.swatch').forEach(btn=>{
-    btn.onclick=()=>{
-      isEraser=false;
-      $('t_erase').classList.remove('active');
-      document.querySelectorAll('.swatch').forEach(b=>b.classList.remove('active'));
-      btn.classList.add('active');
-      penColor=btn.dataset.c==='auto'?(isDark?'#e8eaf0':'#1f2430'):btn.dataset.c;
+      im.onload=()=>{
+        const maxW=960,scale=Math.min(1,maxW/im.width);
+        const c=document.createElement('canvas');
+        c.width=Math.round(im.width*scale);
+        c.height=Math.round(im.height*scale);
+        c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+        node.pic=c.toDataURL('image/jpeg',0.82);
+        save();render();if(sel===node)panel();
+      };
+      im.src=r.result;
     };
-  });
-
-  $('t_erase').onclick=()=>{
-    isEraser=!isEraser;
-    $('t_erase').classList.toggle('active',isEraser);
+    r.readAsDataURL(f);
+    e.target.value='';
   };
-
-  $('t_penonly').onclick=()=>{
-    penOnly=!penOnly;
-    $('t_penonly').classList.toggle('active',penOnly);
-    $('t_penonly').textContent=penOnly?'✒️ Chỉ bút: BẬT':'✒️ Chỉ bút: TẮT';
-  };
-
-  $('t_full').onclick=()=>{
-    const data=cv.toDataURL('image/png');
-    const isFull=wrap.classList.toggle('fullscreen');
-    $('t_full').classList.toggle('active',isFull);
-    $('t_full').textContent=isFull?'🗗 Thu nhỏ':'⛶ Phóng to';
-    requestAnimationFrame(()=>resizeCanvas(sel.img?data:''));
-  };
-
-  const resizer=$('sketchResize');
-  let resizing=false,startY=0,startH=0,savedData='';
-  resizer.onpointerdown=e=>{
-    e.preventDefault();
-    resizer.setPointerCapture(e.pointerId);
-    resizing=true;
-    startY=e.clientY;
-    startH=cv.getBoundingClientRect().height;
-    savedData=sel.img?cv.toDataURL('image/png'):'';
-  };
-  resizer.onpointermove=e=>{
-    if(!resizing)return;
-    const newH=Math.max(180,Math.min(700,startH+(e.clientY-startY)));
-    cv.style.height=newH+'px';
-    resizeCanvas(savedData);
-  };
-  resizer.onpointerup=()=>{if(resizing){resizing=false;commitImg()}};
-  resizer.onpointercancel=()=>{if(resizing){resizing=false;commitImg()}};
-
-  $('t_undo').onclick=()=>{
-    if(!undoStack.length)return;
-    const prev=undoStack.pop();
-    const rect=cv.getBoundingClientRect();
-    ctx.globalCompositeOperation='source-over';
-    ctx.clearRect(0,0,rect.width,rect.height);
-    const im=new Image();
-    im.onload=()=>{ctx.drawImage(im,0,0,im.width/dpr,im.height/dpr);commitImg()};
-    im.src=prev;
-  };
-
-  $('t_clear').onclick=()=>{
-    if(!confirm('Xóa toàn bộ nét viết tay của nhánh này?'))return;
-    snapshot();
-    const rect=cv.getBoundingClientRect();
-    ctx.globalCompositeOperation='source-over';
-    ctx.clearRect(0,0,rect.width,rect.height);
-    commitImg();
-  };
+  inp.click();
 }
 
 function panel(){
   const p=$('panel');
   p.classList.toggle('empty',!sel);
   updFab();
-  if(!sel){p.innerHTML='<p class="hint">Chạm vào một ô trên sơ đồ để xem, sửa hoặc viết ghi chú bằng bút.<br>Нажмите на узел, чтобы открыть заметки.</p>';return}
+  if(!sel){p.innerHTML='<p class="hint">Chạm vào một ô trên sơ đồ để xem, sửa hoặc gán ảnh.<br>Нажмите на узел, чтобы открыть заметки.</p>';return}
   const isRoot=maps[cur]===sel;
   const subIdx=maps.findIndex((m,i)=>i!==cur&&m.id===sel.id);
   const parentInfo=isRoot?findParentMapInfo(sel.id):null;
@@ -514,33 +367,16 @@ function panel(){
   <label>Tiêu đề / Заголовок (tiếng Nga)</label><input id="f_t" enterkeyhint="next" value="${esc(sel.t)}">
   <label>Nghĩa tiếng Việt / По-вьетнамски</label><input id="f_v" enterkeyhint="next" value="${esc(sel.v)}">
   ${linkBtnHtml?`<div class="row">${linkBtnHtml}</div>`:''}
-  <label>✍️ Ghi chú viết tay (S Pen / Stylus)</label>
-  <div class="sketch-wrap" id="sketchWrap">
-    <div class="sketch-bar">
-      <button class="swatch active" id="sw_auto" data-c="auto" title="Màu chữ mặc định"></button>
-      <button class="swatch" data-c="#ef4444" style="background:#ef4444" title="Đỏ"></button>
-      <button class="swatch" data-c="#2563eb" style="background:#2563eb" title="Xanh dương"></button>
-      <button class="swatch" data-c="#16a34a" style="background:#16a34a" title="Xanh lá"></button>
-      <button class="tool" id="t_erase">Tẩy</button>
-      <button class="tool" id="t_undo">Hoàn tác</button>
-      <button class="tool" id="t_clear">Xóa</button>
-      <button class="tool" id="t_penonly" title="Chống chạm nhầm lòng bàn tay">✒️ Chỉ bút: TẮT</button>
-      <button class="tool" id="t_full" title="Mở rộng toàn màn hình">⛶ Phóng to</button>
-    </div>
-    <canvas id="pad"></canvas>
-    <div class="sketch-resize" id="sketchResize">⋯ Kéo xuống để mở rộng khung viết ⋯</div>
-  </div>
-  <label>🖼 Chèn hình ảnh từ máy / Изображение</label>
+  <label>🖼 Hình ảnh / Изображение</label>
   <div class="pic-box">
     <div class="pic-actions">
-      <button type="button" class="tool" id="b_pic">📷 Chọn ảnh</button>
-      ${sel.pic?'<button type="button" class="tool" id="b_pic_del">Xóa ảnh</button>':''}
-      <input type="file" id="pic_file" accept="image/*" hidden>
+      <button type="button" id="b_pic">📷 Chọn ảnh từ máy</button>
+      ${sel.pic?'<button type="button" id="b_pic_del">Xóa ảnh</button>':''}
     </div>
-    ${sel.pic?`<img src="${sel.pic}" alt="Ảnh minh họa">`:''}
+    ${sel.pic?`<img src="${sel.pic}" alt="Ảnh minh họa">`:'<div class="hint" style="margin-top:6px">Chưa có ảnh — bấm "Chọn ảnh từ máy" để gán ảnh cho ô này.</div>'}
   </div>
-  <label>Giải thích / Объяснение</label><textarea id="f_n" rows="3">${esc(sel.n)}</textarea>
-  <label>Ví dụ (mỗi dòng một câu) / Примеры</label><textarea id="f_e" rows="3">${esc(sel.e.join('\n'))}</textarea>
+  <label>Giải thích / Объяснение</label><textarea id="f_n" rows="4">${esc(sel.n)}</textarea>
+  <label>Ví dụ (mỗi dòng một câu) / Примеры</label><textarea id="f_e" rows="4">${esc(sel.e.join('\n'))}</textarea>
   <div class="row">
     <button id="b_add" class="primary">+ Nhánh con</button>
     ${sel.c.length?'<button id="b_tg">Thu gọn / Mở</button>':''}
@@ -552,26 +388,7 @@ function panel(){
   [['t','t'],['v','v'],['n','n']].forEach(([id,k])=>$('f_'+id).oninput=e=>{sel[k]=e.target.value;save();fillSel();render()});
   $('f_e').oninput=e=>{sel.e=e.target.value.split('\n');save()};
 
-  $('b_pic').onclick=()=>$('pic_file').click();
-  $('pic_file').onchange=e=>{
-    const f=e.target.files[0];if(!f)return;
-    const r=new FileReader();
-    r.onload=()=>{
-      const im=new Image();
-      im.onload=()=>{
-        const maxW=960,scale=Math.min(1,maxW/im.width);
-        const c=document.createElement('canvas');
-        c.width=Math.round(im.width*scale);
-        c.height=Math.round(im.height*scale);
-        c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-        sel.pic=c.toDataURL('image/jpeg',0.82);
-        save();render();panel();
-      };
-      im.src=r.result;
-    };
-    r.readAsDataURL(f);
-    e.target.value='';
-  };
+  $('b_pic').onclick=()=>pickImageForNode(sel);
   if($('b_pic_del'))$('b_pic_del').onclick=()=>{
     sel.pic='';save();render();panel();
   };
@@ -580,14 +397,11 @@ function panel(){
   if($('b_del'))$('b_del').onclick=()=>{
     const o=NODES.find(o=>o.n===sel);
     o.p.c.splice(o.p.c.indexOf(sel),1);
-    // Nếu nhánh bị xóa cũng từng được tách thành sơ đồ riêng thì dọn khỏi danh sách sơ đồ
     const linkedIdx=maps.findIndex(m=>m===sel);
     if(linkedIdx>=0){maps.splice(linkedIdx,1);if(cur>=maps.length)cur=0}
     sel=o.p;save();fillSel();render();panel();
   };
   if($('b_tg'))$('b_tg').onclick=()=>{sel.x=sel.x?0:1;save();render()};
-
-  initSketchPad();
 }
 
 /* ===== Kéo thả sơ đồ (Pan) & Chụm 2 ngón phóng to/thu nhỏ (Pinch-to-Zoom) ===== */
@@ -645,7 +459,6 @@ mapEl.onclick=e=>{
   const g=e.target.closest('.nd');
   if(g){
     const clicked=NODES[g.dataset.i].n;
-    // Chạm lần 2 vào nhánh đã liên kết để mở thẳng sơ đồ con của nó
     if(sel===clicked && maps[cur]!==clicked && isLinkedMap(clicked)){
       handleNodeLinkAction(clicked);
       return;
@@ -657,12 +470,7 @@ mapEl.onclick=e=>{
 /* Kết nối thanh công cụ nổi (FAB) */
 $('fab_add').onclick=()=>{if(!sel)return;const k=N('Новый','Mới');sel.c.push(k);sel.x=0;sel=k;save();render();panel()};
 $('fab_link').onclick=()=>handleNodeLinkAction(sel);
-$('fab_draw').onclick=()=>{
-  if(!sel)return;
-  if($('panel').classList.contains('empty'))panel();
-  const cv=$('pad');
-  if(cv)cv.scrollIntoView({behavior:'smooth',block:'center'});
-};
+$('fab_pic').onclick=()=>{if(!sel)return;pickImageForNode(sel)};
 $('fab_tg').onclick=()=>{if(!sel||!sel.c.length)return;sel.x=sel.x?0:1;save();render()};
 $('fab_del').onclick=()=>{
   if(!sel||maps[cur]===sel)return;
@@ -672,6 +480,15 @@ $('fab_del').onclick=()=>{
   if(linkedIdx>=0){maps.splice(linkedIdx,1);if(cur>=maps.length)cur=0}
   sel=o.p;save();fillSel();render();panel();
 };
+
+/* Menu ⋯ Thêm trên thanh trên cùng */
+$('moreBtn').onclick=e=>{
+  e.stopPropagation();
+  $('moreMenu').classList.toggle('open');
+};
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.more-wrap'))$('moreMenu').classList.remove('open');
+});
 
 function fillSel(){
   $('sel').innerHTML=maps.map((m,i)=>{
@@ -686,6 +503,7 @@ $('sel').onchange=e=>{cur=+e.target.value;sel=null;render();panel()};
 $('hideV').onchange=render;
 $('addMap').onclick=()=>{const t=prompt('Tên sơ đồ / Название:');if(!t)return;maps.push(N(t));cur=maps.length-1;save();refresh();sel=maps[cur];render();panel()};
 $('delMap').onclick=()=>{
+  $('moreMenu').classList.remove('open');
   if(maps.length<2)return alert('Cần giữ ít nhất 1 sơ đồ.');
   const isSub=!!findParentMapInfo(maps[cur].id);
   const msg=isSub
@@ -694,9 +512,16 @@ $('delMap').onclick=()=>{
   if(!confirm(msg))return;
   maps.splice(cur,1);cur=0;save();refresh();
 };
-$('reset').onclick=()=>{if(!confirm('Đặt lại về nội dung mặc định? Mọi chỉnh sửa sẽ mất.'))return;maps=linkSharedNodes(JSON.parse(JSON.stringify(DEFAULT)));cur=0;save();refresh()};
-$('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(maps,null,1)],{type:'application/json'}));a.download='ngu-phap-nga.json';a.click()};
-$('imp').onclick=()=>$('file').click();
+$('reset').onclick=()=>{
+  $('moreMenu').classList.remove('open');
+  if(!confirm('Đặt lại về nội dung mặc định? Mọi chỉnh sửa sẽ mất.'))return;
+  maps=linkSharedNodes(JSON.parse(JSON.stringify(DEFAULT)));cur=0;save();refresh();
+};
+$('exp').onclick=()=>{
+  $('moreMenu').classList.remove('open');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(maps,null,1)],{type:'application/json'}));a.download='ngu-phap-nga.json';a.click();
+};
+$('imp').onclick=()=>{$('moreMenu').classList.remove('open');$('file').click()};
 $('file').onchange=e=>{
   const f=e.target.files[0];if(!f)return;const r=new FileReader();
   r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d)||!d.length)throw 0;maps=linkSharedNodes(d);cur=0;save();refresh()}catch(x){alert('File JSON không hợp lệ.')}};
@@ -706,42 +531,7 @@ $('zi').onclick=()=>{zoom=Math.min(2.2,zoom+.2);render()};
 $('zo').onclick=()=>{zoom=Math.max(.4,zoom-.2);render()};
 $('zReset').onclick=()=>{zoom=1;render()};
 
-
-/* ===== Tìm kiếm nhanh ngữ pháp ===== */
-const sBox=$('searchBox'),sRes=$('searchRes');
-function runSearch(q){
-  q=(q||'').trim().toLowerCase();
-  if(!q){sRes.classList.remove('show');sRes.innerHTML='';return}
-  const hits=[],seen=new Set();
-  maps.forEach((m,mi)=>{
-    (function walk(n,path){
-      const hay=(n.t+' '+n.v+' '+n.n+' '+(n.e||[]).join(' ')).toLowerCase();
-      if(hay.includes(q)&&!seen.has(n.id+'_'+mi)){
-        seen.add(n.id+'_'+mi);
-        hits.push({mi,n,path:[...path,n.t]});
-      }
-      (n.c||[]).forEach(ch=>walk(ch,[...path,n.t]));
-    })(m,[]);
-  });
-  if(!hits.length){
-    sRes.innerHTML='<div class="sr-item"><small>Không tìm thấy kết quả phù hợp.</small></div>';
-  }else{
-    sRes.innerHTML=hits.slice(0,30).map((h,idx)=>`<div class="sr-item" data-hi="${idx}"><b>${esc(h.n.t)}${h.n.v?' · '+esc(h.n.v):''}</b><small>${esc(h.path.join(' › '))}</small></div>`).join('');
-    sRes.querySelectorAll('[data-hi]').forEach(el=>{
-      el.onclick=()=>{
-        const h=hits[+el.dataset.hi];
-        cur=h.mi;sel=h.n;
-        sBox.value='';sRes.classList.remove('show');
-        fillSel();render();panel();
-      };
-    });
-  }
-  sRes.classList.add('show');
-}
-sBox.oninput=e=>runSearch(e.target.value);
-document.addEventListener('click',e=>{if(!e.target.closest('#searchBox,#searchRes'))sRes.classList.remove('show')});
-
-/* ===== Ôn tập ngắt quãng / Интервальное повторение (Chỉ các ô có nét vẽ, không trùng lặp thẻ liên kết) ===== */
+/* ===== Ôn tập ngắt quãng / Интервальное повторение (Chỉ các ô có gán ảnh) ===== */
 const INT=[0,1,3,7,14,30,60,120],DROP=2,BATCH=20,DAY=864e5;
 const LAB=['Chưa ôn','1 ngày','3 ngày','7 ngày','14 ngày','30 ngày','60 ngày','120 ngày'];
 let Q=[],total=0,done=0,shown=false,mode='';
@@ -760,7 +550,7 @@ rvStyle.textContent=`
 #rv .grid b{display:block;font-size:18px}
 #rv .ans{margin-top:14px;padding-top:12px;border-top:1px solid var(--bd)}
 #rv .ans p{margin:6px 0}
-#rv .ans img{max-width:100%;border:1px solid var(--bd);border-radius:10px;margin-top:8px;background:var(--bg)}`;
+#rv .ans img{max-width:100%;max-height:320px;object-fit:contain;border:1px solid var(--bd);border-radius:10px;margin-top:8px;background:var(--bg)}`;
 document.head.appendChild(rvStyle);
 
 const isDue=n=>!n.s||n.s.d<=Date.now();
@@ -768,7 +558,7 @@ const boxOf=n=>(n.s&&n.s.b)||0;
 function cards(){
   const out=[],seen=new Set();
   function walkCards(node,path,mapTitle){
-    if(node.img && !seen.has(node.id)){
+    if(node.pic && !seen.has(node.id)){
       seen.add(node.id);
       out.push({n:node,path:[...path,node.t],map:mapTitle});
     }
@@ -777,9 +567,8 @@ function cards(){
   maps.forEach(m=>walkCards(m,[],m.t));
   return out;
 }
-const rb=document.createElement('button');rb.id='rvBtn';
-document.querySelector('header').appendChild(rb);
-function updBtn(){rb.textContent='🔁 Ôn nét vẽ ('+cards().filter(c=>isDue(c.n)).length+')'}
+const rb=$('rvBtn');
+function updBtn(){rb.textContent='🔁 Ôn ảnh ('+cards().filter(c=>isDue(c.n)).length+')'}
 const _render=window.render;
 window.render=function(){_render();updBtn()};
 
@@ -793,9 +582,9 @@ function rvHome(){
   mode='home';
   const all=cards(),due=all.filter(c=>isDue(c.n)),cnt=Array(8).fill(0);
   all.forEach(c=>cnt[boxOf(c.n)]++);
-  rvEl().innerHTML=`<div class="box"><h2>🔁 Ôn tập nét vẽ tay</h2><div class="cap">Повторение заметок от руки</div>
+  rvEl().innerHTML=`<div class="box"><h2>🔁 Ôn tập thẻ có ảnh</h2><div class="cap">Повторение карточек с изображениями</div>
   <div class="grid">${cnt.map((x,i)=>`<div>${LAB[i]}<b>${x}</b></div>`).join('')}</div>
-  <p>Đến hạn: <b>${due.length}</b> / ${all.length} ô có nét vẽ</p>
+  <p>Đến hạn: <b>${due.length}</b> / ${all.length} ô có ảnh</p>
   <div class="btns"><button data-a="close">Đóng</button>${due.length?`<button class="ok" data-a="start">Bắt đầu (${Math.min(due.length,BATCH)})</button>`:''}</div></div>`;
 }
 function rvStart(){
@@ -810,16 +599,16 @@ function rvCard(){
   rvEl().innerHTML=`<div class="box">
   <div class="cap">Đã nhớ ${done}/${total} · còn ${Q.length} ô · nhóm: ${LAB[boxOf(n)]}</div>
   <div class="cap">${esc(ctx)}</div><h2>${esc(n.t)}</h2>
-  ${shown?`<div class="ans"><img src="${n.img}" alt="Ghi chú viết tay">${n.pic?`<img src="${n.pic}" alt="Ảnh minh họa">`:''}${n.v?`<p><b>${esc(n.v)}</b></p>`:''}${n.n?`<p>${esc(n.n)}</p>`:''}${(n.e||[]).filter(Boolean).map(x=>`<p><i>${esc(x)}</i></p>`).join('')}</div>
+  ${shown?`<div class="ans"><img src="${n.pic}" alt="Ảnh minh họa">${n.v?`<p><b>${esc(n.v)}</b></p>`:''}${n.n?`<p>${esc(n.n)}</p>`:''}${(n.e||[]).filter(Boolean).map(x=>`<p><i>${esc(x)}</i></p>`).join('')}</div>
   <div class="btns"><button class="no" data-a="no">✗ Không nhớ</button><button class="ok" data-a="yes">✓ Nhớ</button></div>`
-  :`<div class="btns"><button data-a="show">Hiện nét vẽ & đáp án</button></div>`}
+  :`<div class="btns"><button data-a="show">Hiện ảnh & đáp án</button></div>`}
   <div class="btns"><button data-a="close">Thoát</button></div></div>`;
 }
 function rvEnd(){
   mode='end';
   const due=cards().filter(c=>isDue(c.n)).length;
   rvEl().innerHTML=`<div class="box"><h2>🎉 Xong phiên ôn tập</h2><div class="cap">Сессия завершена</div>
-  <p>Đã nhớ ${done} ô có nét vẽ. Còn ${due} ô đến hạn.</p>
+  <p>Đã nhớ ${done} ô có ảnh. Còn ${due} ô đến hạn.</p>
   <div class="btns"><button data-a="close">Trở về sơ đồ</button>${due?'<button class="ok" data-a="start">Ôn tập tiếp</button>':''}</div></div>`;
 }
 function grade(ok){
@@ -847,6 +636,7 @@ rb.onclick=()=>{if(document.activeElement)document.activeElement.blur();rvHome()
 updBtn();
 refresh();
 </script>
+<input type="file" id="node_pic_input" accept="image/*" hidden>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
@@ -874,68 +664,48 @@ window.save = function () {
 };
 
 async function push() {
-  if (!user) return;
   try {
-    const payload = JSON.stringify(maps);
-    const bytes = new Blob([payload]).size;
-    if (bytes > 950000) {
-      stat('⚠️ Quá 1MB (chưa đẩy cloud)');
-      alert('Dữ liệu (gồm nét vẽ/ảnh) hiện nặng ' + Math.round(bytes/1024) + ' KB, vượt giới hạn 1 MB của Firebase. Hãy bấm "Xuất JSON" để sao lưu hoặc giảm bớt ảnh đính kèm.');
-      return;
-    }
-    const ts = +localStorage.getItem(UPD) || Date.now();
-    await setDoc(ref(), { data: payload, updated: ts });
-    localStorage.setItem(UPD, ts);
-    stat('✓ Đã đồng bộ (' + Math.round(bytes/1024) + ' KB)');
-  } catch (e) {
-    stat('Lỗi đồng bộ: ' + (e.code || 'mạng'));
-    console.error(e);
-  }
+    await setDoc(ref(), { data: JSON.stringify(maps), updated: +localStorage.getItem(UPD) || Date.now() });
+    stat('✓ Đã đồng bộ');
+  } catch (e) { stat('Lỗi đồng bộ'); console.error(e); }
 }
 
 async function pull() {
-  if (!user) return;
   try {
     stat('Đang đồng bộ…');
     const s = await getDoc(ref());
-    const hasLocalEdit = !!localStorage.getItem(UPD);
     const local = +localStorage.getItem(UPD) || 0;
-    if (s.exists()) {
-      const cloud = s.data();
-      if (!hasLocalEdit || cloud.updated > local) {
-        maps = linkSharedNodes(JSON.parse(cloud.data)); cur = 0;
-        origSave(); localStorage.setItem(UPD, cloud.updated);
-        refresh(); stat('✓ Đã tải từ đám mây');
-        return;
-      }
-    }
-    if (hasLocalEdit) {
-      await push();
-    } else {
-      stat('✓ Đã kết nối');
-    }
-  } catch (e) {
-    stat('Lỗi đồng bộ: ' + (e.code || 'mạng'));
-    console.error(e);
-  }
+    if (s.exists() && s.data().updated > local) {
+      maps = linkSharedNodes(JSON.parse(s.data().data)); cur = 0;
+      origSave(); localStorage.setItem(UPD, s.data().updated);
+      refresh(); stat('✓ Đã tải từ đám mây');
+    } else { await push(); }
+  } catch (e) { stat('Lỗi đồng bộ'); console.error(e); }
 }
 
 const btn = document.getElementById('login');
-const syncBtn = document.getElementById('syncNow');
 btn.onclick = () => user
   ? signOut(auth)
   : signInWithPopup(auth, new GoogleAuthProvider()).catch(e => alert('Lỗi đăng nhập: ' + e.code));
-syncBtn.onclick = () => pull();
 onAuthStateChanged(auth, u => {
   user = u;
   btn.textContent = u ? 'Đăng xuất (' + u.email + ')' : 'Đăng nhập Google';
-  syncBtn.style.display = u ? 'inline-block' : 'none';
   if (u) pull(); else stat('');
 });
 
-if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(err => console.error('SW error:', err));
+    navigator.serviceWorker.register('./sw.js').then(reg => {
+      reg.addEventListener('updatefound', () => {
+        const nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener('statechange', () => {
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+            location.reload();
+          }
+        });
+      });
+    }).catch(err => console.error('SW error:', err));
   });
 }
 </script>
