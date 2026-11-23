@@ -31,9 +31,10 @@ button.link-btn{border-color:#0ea5e9;color:#0284c7}
 
 /* Menu phụ gọn gàng không chiếm chỗ thanh trên cùng */
 .more-wrap{position:relative;display:inline-block}
-.more-menu{display:none;position:fixed;top:52px;right:10px;z-index:40;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px;box-shadow:0 12px 30px rgba(0,0,0,.22);flex-direction:column;gap:6px;min-width:220px;max-height:calc(100dvh - 70px);overflow-y:auto}
+.more-menu{display:none;position:fixed;top:52px;right:10px;z-index:40;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;box-shadow:0 12px 30px rgba(0,0,0,.22);flex-direction:column;gap:6px;min-width:250px;max-height:calc(100dvh - 70px);overflow-y:auto}
 .more-menu.open{display:flex}
 .more-menu button{width:100%;text-align:left;justify-content:flex-start}
+.more-menu input{width:100%;font-size:14px}
 
 main{flex:1;display:flex;min-height:0;position:relative}
 #map{flex:1;overflow:auto;touch-action:none;cursor:grab;position:relative;user-select:none}
@@ -80,6 +81,7 @@ svg text{pointer-events:none}
     <button id="zReset" title="100%">100%</button>
     <button id="zi" title="Phóng to">+</button>
   </span>
+  <span id="syncStat" class="hint"></span>
   <div class="more-wrap">
     <button id="moreBtn" title="Thêm tùy chọn">⋯ Thêm</button>
     <div class="more-menu" id="moreMenu">
@@ -87,9 +89,21 @@ svg text{pointer-events:none}
       <button id="exp">⬇ Xuất JSON</button>
       <button id="imp">⬆ Nhập JSON</button>
       <button id="reset">↺ Đặt lại mặc định</button>
-      <button id="login">🔑 Đăng nhập Google</button>
-      <span id="syncStat" class="hint" style="padding:2px 6px"></span>
-      <span id="memStat" class="hint" style="padding:2px 6px"></span>
+
+      <div id="khuDongBoGist" style="border-top:1px solid var(--bd);padding-top:8px;margin-top:2px;display:flex;flex-direction:column;gap:6px">
+        <div style="font-weight:700;font-size:13px">☁ Đồng bộ GitHub Gist</div>
+        <div class="hint" id="dbTrangThai" aria-live="polite">Chưa bật đồng bộ.</div>
+        <div id="dbCaiDat" style="display:flex;flex-direction:column;gap:6px">
+          <input type="password" id="dbToken" placeholder="Dán token (ghp_…)" aria-label="Token GitHub" autocomplete="off" spellcheck="false">
+          <button type="button" id="dbBat" class="primary">Bật đồng bộ</button>
+        </div>
+        <div id="dbDaBat" style="display:none;flex-direction:column;gap:6px">
+          <button type="button" id="dbNgay" class="primary">🔄 Đồng bộ ngay</button>
+          <button type="button" id="dbTat">Tắt đồng bộ trên máy này</button>
+        </div>
+      </div>
+
+      <span id="memStat" class="hint" style="padding:2px 2px"></span>
     </div>
   </div>
   <input type="file" id="file" accept=".json" hidden>
@@ -225,11 +239,21 @@ function updMemStat(raw){
   el.textContent='Dung lượng dữ liệu: ~'+kb+' KB';
 }
 
+var suaLuc = 0;
+try { suaLuc = Number(localStorage.getItem("soDoSuaLuc")) || 0; } catch (loi) {}
+var dauVanCu = "";
+
 function save(){
   try{
     const raw=JSON.stringify(maps);
     localStorage.setItem(KEY,raw);
     updMemStat(raw);
+    if (raw !== dauVanCu) {
+      dauVanCu = raw;
+      suaLuc = Math.max(Date.now(), suaLuc + 1);
+      try { localStorage.setItem("soDoSuaLuc", String(suaLuc)); } catch (e) {}
+      if (typeof window.dbHenDay === "function") window.dbHenDay();
+    }
     return true;
   }catch(e){
     alert('Không thể lưu vào bộ nhớ trình duyệt (có thể do ảnh quá nhiều / vượt dung lượng ~5MB). Hãy xóa bớt ảnh hoặc xuất JSON sao lưu.');
@@ -241,6 +265,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const cut=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
 
 let maps=load(),cur=0,sel=null,NODES=[];
+dauVanCu = JSON.stringify(maps);
 let zoom=innerWidth<900?.85:1;
 const W=200,H=52,GX=265,GY=66;
 const $=id=>document.getElementById(id);
@@ -664,69 +689,249 @@ updBtn();
 refresh();
 </script>
 <input type="file" id="node_pic_input" accept="image/*" hidden>
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
-const app = initializeApp({
-  apiKey: "AIzaSyCaB2aWazNU8Wqzi6cxUvVrpAn327nFW2Q",
-  authDomain: "habit-app-0409nmt.firebaseapp.com",
-  projectId: "habit-app-0409nmt",
-  storageBucket: "habit-app-0409nmt.firebasestorage.app",
-  messagingSenderId: "288401488015",
-  appId: "1:288401488015:web:626d814942d677db8458fa"
-});
-const auth = getAuth(app), db = getFirestore(app);
-const UPD = 'ru-grammar-updated';
-let user = null, timer = null;
-const stat = t => { document.getElementById('syncStat').textContent = t; };
-const ref = () => doc(db, 'ngupham', user.uid);
-
-const origSave = window.save;
-window.save = function () {
-  const ok = origSave();
-  if (!ok) return false;
-  try { localStorage.setItem(UPD, String(Date.now())); } catch (e) {}
-  if (user) { clearTimeout(timer); stat('Chờ lưu…'); timer = setTimeout(push, 1500); }
-  return true;
-};
-
-async function push() {
+<!-- ===== ĐỒNG BỘ QUA GITHUB GIST (giống cách của app từ vựng) ===== -->
+<script>
+(function () {
+  var DB_MOTA = "Ментальные карты Nga - dữ liệu đồng bộ (đừng xóa)";
+  var DB_TEP = "men-talnye-karty-nga.json";
+  var dbMeta = { token: "", gistId: "", remoteStamp: 0, localStamp: 0, lanCuoi: 0 };
   try {
-    const payload = JSON.stringify(maps);
-    if (payload.length > 900000) {
-      stat('⚠ Dữ liệu >900KB (chỉ lưu máy, không đẩy mây)');
-      return;
+    var dbCu = JSON.parse(localStorage.getItem("dongBoSoDoNga") || "null");
+    if (dbCu && dbCu.token) dbMeta = Object.assign(dbMeta, dbCu);
+  } catch (loi) {}
+  var dbDangChay = false, dbCho = false, dbLoi = "", dbHen = null;
+
+  function dbLuuMeta() {
+    try { localStorage.setItem("dongBoSoDoNga", JSON.stringify(dbMeta)); } catch (loi) {}
+  }
+  function dbTrang(van) {
+    var el = document.getElementById("dbTrangThai");
+    if (el) el.textContent = van;
+    var top = document.getElementById("syncStat");
+    if (top) top.textContent = dbMeta.token ? van : "";
+  }
+  function dbGio(ms) {
+    var d = new Date(ms);
+    var homNay = new Date().toDateString() === d.toDateString();
+    return d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) + (homNay ? "" : " ngày " + d.toLocaleDateString("vi-VN"));
+  }
+  function dbVeUI() {
+    var bat = !!dbMeta.token;
+    document.getElementById("dbCaiDat").style.display = bat ? "none" : "flex";
+    document.getElementById("dbDaBat").style.display = bat ? "flex" : "none";
+    if (!bat) dbTrang("Chưa bật đồng bộ.");
+    else if (dbLoi) dbTrang("⚠ " + dbLoi);
+    else dbTrang(dbMeta.lanCuoi ? "✓ Đã đồng bộ lúc " + dbGio(dbMeta.lanCuoi) : "Đã bật · chưa đồng bộ lần nào");
+  }
+
+  function dbGoi(duongDan, tuyChon) {
+    tuyChon = tuyChon || {};
+    tuyChon.headers = Object.assign({ "Authorization": "Bearer " + dbMeta.token, "Accept": "application/vnd.github+json" }, tuyChon.headers || {});
+    return fetch("https://api.github.com" + duongDan, tuyChon).then(function (r) {
+      if (r.status === 401) throw new Error("TOKEN");
+      if (r.status === 403 || r.status === 429) throw new Error("GIOIHAN");
+      if (r.status === 404) throw new Error("404");
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    });
+  }
+
+  function dbDichLoi(loi) {
+    var m = (loi && loi.message) || "";
+    if (m === "TOKEN") return "Token sai hoặc đã hết hạn. Hãy tạo token mới rồi bật lại đồng bộ.";
+    if (m === "GIOIHAN") return "GitHub từ chối: token thiếu quyền «gist» hoặc đang bị giới hạn lượt gọi.";
+    if (m === "HONG") return "Dữ liệu trên GitHub bị lỗi định dạng.";
+    if (loi instanceof TypeError) return "Không có mạng hoặc không kết nối được GitHub. Sẽ tự thử lại khi có mạng.";
+    return "Lỗi đồng bộ (" + m + ").";
+  }
+
+  function dbTimGist(trang) {
+    trang = trang || 1;
+    return dbGoi("/gists?per_page=100&page=" + trang).then(function (ds) {
+      var g = ds.filter(function (x) { return x.description === DB_MOTA && x.files && x.files[DB_TEP]; })[0];
+      if (g) return g.id;
+      if (ds.length === 100 && trang < 5) return dbTimGist(trang + 1);
+      return null;
+    });
+  }
+
+  function dbDocTep(gist) {
+    var f = gist.files && gist.files[DB_TEP];
+    if (!f) return Promise.reject(new Error("RONG"));
+    var p = f.truncated ? fetch(f.raw_url).then(function (r) { return r.text(); }) : Promise.resolve(f.content);
+    return p.then(function (t) {
+      var d;
+      try { d = JSON.parse(t); } catch (loi) { throw new Error("HONG"); }
+      if (!d || !Array.isArray(d.maps) || d.maps.length === 0) throw new Error("HONG");
+      return d;
+    });
+  }
+
+  function dbAp(xa) {
+    maps = linkSharedNodes(xa.maps);
+    cur = 0;
+    sel = null;
+    dauVanCu = JSON.stringify(maps);
+    try { localStorage.setItem(KEY, dauVanCu); } catch (e) {}
+    updMemStat(dauVanCu);
+    suaLuc = Math.max(Date.now(), suaLuc + 1);
+    try { localStorage.setItem("soDoSuaLuc", String(suaLuc)); } catch (e) {}
+    refresh();
+  }
+
+  function mergeNodeTree(target, incoming) {
+    if (!incoming) return target;
+    if (!target.t && incoming.t) target.t = incoming.t;
+    if (!target.v && incoming.v) target.v = incoming.v;
+    if (!target.n && incoming.n) target.n = incoming.n;
+    if (incoming.pic && !target.pic) target.pic = incoming.pic;
+    if (Array.isArray(incoming.e) && incoming.e.length > (target.e ? target.e.length : 0)) {
+      target.e = incoming.e.slice();
     }
-    await setDoc(ref(), { data: payload, updated: +localStorage.getItem(UPD) || Date.now() });
-    stat('✓ Đã đồng bộ');
-  } catch (e) { stat('Lỗi đồng bộ'); console.error(e); }
-}
+    if (incoming.s && (!target.s || (incoming.s.d || 0) > (target.s.d || 0))) {
+      target.s = incoming.s;
+    }
+    if (!Array.isArray(target.c)) target.c = [];
+    var byId = new Map(target.c.map(function (ch) { return [ch.id, ch]; }));
+    (incoming.c || []).forEach(function (ch) {
+      if (byId.has(ch.id)) {
+        mergeNodeTree(byId.get(ch.id), ch);
+      } else {
+        target.c.push(ch);
+        byId.set(ch.id, ch);
+      }
+    });
+    return target;
+  }
 
-async function pull() {
-  try {
-    stat('Đang đồng bộ…');
-    const s = await getDoc(ref());
-    const local = +localStorage.getItem(UPD) || 0;
-    if (s.exists() && s.data().updated > local) {
-      maps = linkSharedNodes(JSON.parse(s.data().data)); cur = 0;
-      origSave(); localStorage.setItem(UPD, String(s.data().updated));
-      refresh(); stat('✓ Đã tải từ đám mây');
-    } else { await push(); }
-  } catch (e) { stat('Lỗi đồng bộ'); console.error(e); }
-}
+  function dbGop(xa) {
+    var byRootId = new Map(maps.map(function (m) { return [m.id, m]; }));
+    xa.maps.forEach(function (m) {
+      if (byRootId.has(m.id)) {
+        mergeNodeTree(byRootId.get(m.id), m);
+      } else {
+        maps.push(m);
+        byRootId.set(m.id, m);
+      }
+    });
+    maps = linkSharedNodes(maps);
+  }
 
-const btn = document.getElementById('login');
-btn.onclick = () => user
-  ? signOut(auth)
-  : signInWithPopup(auth, new GoogleAuthProvider()).catch(e => alert('Lỗi đăng nhập: ' + e.code));
-onAuthStateChanged(auth, u => {
-  user = u;
-  btn.textContent = u ? '🔑 Đăng xuất (' + u.email + ')' : '🔑 Đăng nhập Google';
-  if (u) pull(); else stat('');
-});
+  function dbDay(loai, remoteMoi) {
+    var stamp = Math.max(Date.now(), dbMeta.remoteStamp + 1, (remoteMoi || 0) + 1, suaLuc + 1);
+    if (loai === "gop") {
+      suaLuc = stamp;
+      dauVanCu = JSON.stringify(maps);
+      try {
+        localStorage.setItem(KEY, dauVanCu);
+        localStorage.setItem("soDoSuaLuc", String(suaLuc));
+      } catch (e) {}
+      updMemStat(dauVanCu);
+      refresh();
+    }
+    var suaTruoc = suaLuc;
+    var files = {};
+    files[DB_TEP] = { content: JSON.stringify({ phienBan: 1, capNhat: stamp, maps: maps }) };
+    var tieuDe = { "Content-Type": "application/json" };
+    var yc = dbMeta.gistId
+      ? dbGoi("/gists/" + dbMeta.gistId, { method: "PATCH", headers: tieuDe, body: JSON.stringify({ files: files }) })
+      : dbGoi("/gists", { method: "POST", headers: tieuDe, body: JSON.stringify({ description: DB_MOTA, public: false, files: files }) });
+    return yc.then(function (r) {
+      if (r && r.id) dbMeta.gistId = r.id;
+      dbMeta.remoteStamp = stamp;
+      dbMeta.localStamp = suaTruoc;
+      dbLuuMeta();
+      return loai;
+    });
+  }
 
+  function dbQuyet(xa) {
+    var R = xa.capNhat || 0, S = dbMeta.remoteStamp;
+    var maySua = suaLuc > dbMeta.localStamp, xaDoi = R !== S;
+    function veMay() { dbAp(xa); dbMeta.remoteStamp = R; dbMeta.localStamp = suaLuc; dbLuuMeta(); return "keVe"; }
+    if (!S) {
+      dbGop(xa);
+      return dbDay("gop", R);
+    }
+    if (!xaDoi) return maySua ? dbDay("day") : "khongDoi";
+    if (!maySua) return veMay();
+    dbGop(xa);
+    return dbDay("gop", R);
+  }
+
+  function dongBo(thuCong) {
+    if (!dbMeta.token) return Promise.resolve();
+    if (dbDangChay) { dbCho = true; return Promise.resolve(); }
+    dbDangChay = true;
+    dbCho = false;
+    dbTrang("⏳ Đang đồng bộ…");
+    var buoc = dbMeta.gistId ? Promise.resolve(dbMeta.gistId) : dbTimGist();
+    return buoc.then(function (id) {
+      if (!id) return dbDay("tao");
+      dbMeta.gistId = id;
+      return dbGoi("/gists/" + id).then(dbDocTep).then(dbQuyet);
+    }).then(function (kq) {
+      dbMeta.lanCuoi = Date.now();
+      dbLuuMeta();
+      dbLoi = "";
+      if (kq === "keVe" && typeof thongBao === "function") thongBao("☁ Đã lấy dữ liệu mới từ thiết bị kia");
+      else if (kq === "gop" && typeof thongBao === "function") thongBao("☁ Đã gộp dữ liệu hai thiết bị và đồng bộ");
+      else if (thuCong && typeof thongBao === "function") thongBao("☁ Đã đồng bộ");
+    }).catch(function (loi) {
+      var m = loi && loi.message;
+      if ((m === "404" || m === "RONG") && dbMeta.gistId) {
+        dbMeta.gistId = ""; dbMeta.remoteStamp = 0; dbMeta.localStamp = 0; dbLuuMeta(); dbCho = true;
+        return;
+      }
+      dbLoi = dbDichLoi(loi);
+      if (thuCong) alert("⚠ " + dbLoi);
+    }).then(function () {
+      dbDangChay = false;
+      dbVeUI();
+      if (dbCho) { dbCho = false; dongBo(false); }
+    });
+  }
+
+  function dbHenDay(ms) {
+    if (!dbMeta.token) return;
+    clearTimeout(dbHen);
+    dbHen = setTimeout(function () { dbHen = null; dongBo(false); }, ms === undefined ? 4000 : ms);
+  }
+  window.dbHenDay = dbHenDay;
+
+  document.getElementById("dbBat").onclick = function () {
+    var tk = document.getElementById("dbToken").value.trim();
+    if (!tk) { alert("Hãy dán token vào ô trước."); return; }
+    dbMeta = { token: tk, gistId: "", remoteStamp: 0, localStamp: 0, lanCuoi: 0 };
+    dbLuuMeta();
+    document.getElementById("dbToken").value = "";
+    dbLoi = "";
+    dbVeUI();
+    dongBo(true);
+  };
+  document.getElementById("dbNgay").onclick = function () { dbLoi = ""; dongBo(true); };
+  document.getElementById("dbTat").onclick = function () {
+    if (!confirm("Tắt đồng bộ trên máy này?\n\nDữ liệu trên máy vẫn được giữ, và bản trên GitHub Gist không bị xóa.")) return;
+    dbMeta = { token: "", gistId: "", remoteStamp: 0, localStamp: 0, lanCuoi: 0 };
+    try { localStorage.removeItem("dongBoSoDoNga"); } catch (loi) {}
+    dbLoi = "";
+    dbVeUI();
+  };
+  window.addEventListener("online", function () { dbHenDay(500); });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) {
+      if (dbHen) { clearTimeout(dbHen); dbHen = null; dongBo(false); }
+    } else {
+      dbHenDay(500);
+    }
+  });
+  dbVeUI();
+  if (dbMeta.token) dbHenDay(600);
+})();
+</script>
+
+<script type="module">
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').then(reg => {
