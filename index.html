@@ -56,8 +56,19 @@ svg text{pointer-events:none}
 
 /* Ảnh đính kèm trong từng nhánh */
 .pic-box{margin-top:6px;border:1.5px solid var(--bd);border-radius:12px;padding:10px;background:var(--bg)}
-.pic-box img{display:block;max-width:100%;max-height:280px;border-radius:8px;margin-top:10px;object-fit:contain}
+.pic-box img.thumb{display:block;max-width:100%;max-height:280px;border-radius:8px;margin-top:10px;object-fit:contain;cursor:zoom-in}
 .pic-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+/* Xem ảnh toàn màn hình & Zoom */
+#imgViewer{display:none;position:fixed;inset:0;z-index:80;background:rgba(8,10,16,.92);flex-direction:column;user-select:none}
+#imgViewer.open{display:flex}
+.iv-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top,0px));background:rgba(20,22,28,.85);border-bottom:1px solid rgba(255,255,255,.12);color:#fff;flex-wrap:wrap}
+.iv-controls{display:flex;gap:6px;align-items:center}
+.iv-controls button{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.2);min-width:38px;padding:6px 10px}
+.iv-controls button:hover{background:rgba(255,255,255,.2);border-color:var(--pri)}
+.iv-stage{flex:1;position:relative;overflow:hidden;touch-action:none;display:flex;align-items:center;justify-content:center;cursor:grab}
+.iv-stage:active{cursor:grabbing}
+.iv-stage img{max-width:94vw;max-height:84vh;object-fit:contain;transform-origin:center center;transition:transform .08s ease-out;pointer-events:none;border-radius:6px;box-shadow:0 16px 40px rgba(0,0,0,.5)}
 
 @media(max-width:900px){
   main{flex-direction:column}
@@ -119,6 +130,23 @@ svg text{pointer-events:none}
   </div>
   <div id="panel" class="empty"></div>
 </main>
+
+<!-- Khung xem ảnh toàn màn hình & zoom -->
+<div id="imgViewer" role="dialog" aria-modal="true" aria-label="Xem ảnh toàn màn hình">
+  <div class="iv-bar">
+    <span id="ivTitle" style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45vw">Xem ảnh</span>
+    <div class="iv-controls">
+      <button type="button" id="ivZoomOut" title="Thu nhỏ">−</button>
+      <button type="button" id="ivZoomReset" title="Đặt lại 100%">100%</button>
+      <button type="button" id="ivZoomIn" title="Phóng to">+</button>
+      <button type="button" id="ivClose" title="Đóng (Esc)">✕</button>
+    </div>
+  </div>
+  <div class="iv-stage" id="ivStage">
+    <img id="ivImg" alt="Ảnh phóng to">
+  </div>
+</div>
+
 <script>
 const KEY='ru-grammar-maps-v1';
 const uid=()=>'n_'+Math.random().toString(36).slice(2,9)+Date.now().toString(36);
@@ -269,6 +297,112 @@ dauVanCu = JSON.stringify(maps);
 let zoom=innerWidth<900?.85:1;
 const W=200,H=52,GX=265,GY=66;
 const $=id=>document.getElementById(id);
+
+/* ===== Xem ảnh toàn màn hình & Zoom ===== */
+(function(){
+  const viewer=$('imgViewer');
+  const stage=$('ivStage');
+  const img=$('ivImg');
+  const titleEl=$('ivTitle');
+  const zoomBtn=$('ivZoomReset');
+
+  let scale=1, panX=0, panY=0, lastTap=0;
+  let pointers=new Map(), prevDist=0, dragging=false, sx=0, sy=0, ox=0, oy=0;
+
+  function applyTransform(){
+    img.style.transform=`translate(${panX}px, ${panY}px) scale(${scale})`;
+    zoomBtn.textContent=Math.round(scale*100)+'%';
+  }
+
+  function setScale(next){
+    scale=Math.min(5, Math.max(0.5, next));
+    if(scale<=1){ panX=0; panY=0; }
+    applyTransform();
+  }
+
+  window.openImageViewer=function(src, title){
+    if(!src)return;
+    scale=1; panX=0; panY=0;
+    img.src=src;
+    titleEl.textContent=title||'Xem ảnh';
+    applyTransform();
+    viewer.classList.add('open');
+  };
+
+  function closeViewer(){
+    viewer.classList.remove('open');
+    img.src='';
+    pointers.clear();
+    dragging=false;
+  }
+
+  $('ivClose').onclick=closeViewer;
+  $('ivZoomIn').onclick=()=>setScale(scale+0.35);
+  $('ivZoomOut').onclick=()=>setScale(scale-0.35);
+  $('ivZoomReset').onclick=()=>setScale(1);
+
+  viewer.addEventListener('click',e=>{
+    if(e.target===stage)closeViewer();
+  });
+
+  stage.addEventListener('wheel',e=>{
+    e.preventDefault();
+    setScale(scale+(e.deltaY<0?0.2:-0.2));
+  },{passive:false});
+
+  stage.addEventListener('pointerdown',e=>{
+    pointers.set(e.pointerId,e);
+    if(pointers.size===1){
+      const now=Date.now();
+      if(now-lastTap<300){
+        setScale(scale>1.2?1:2.2);
+        lastTap=0;
+        return;
+      }
+      lastTap=now;
+      dragging=true;
+      sx=e.clientX; sy=e.clientY;
+      ox=panX; oy=panY;
+    }else if(pointers.size===2){
+      dragging=false;
+      const pts=[...pointers.values()];
+      prevDist=Math.hypot(pts[0].clientX-pts[1].clientX,pts[0].clientY-pts[1].clientY);
+    }
+  });
+
+  stage.addEventListener('pointermove',e=>{
+    if(!pointers.has(e.pointerId))return;
+    pointers.set(e.pointerId,e);
+    if(pointers.size===2){
+      const pts=[...pointers.values()];
+      const dist=Math.hypot(pts[0].clientX-pts[1].clientX,pts[0].clientY-pts[1].clientY);
+      if(prevDist>0){
+        setScale(scale+(dist-prevDist)*0.006);
+      }
+      prevDist=dist;
+    }else if(pointers.size===1 && dragging && scale>1){
+      panX=ox+(e.clientX-sx);
+      panY=oy+(e.clientY-sy);
+      applyTransform();
+    }
+  });
+
+  const endPtr=e=>{
+    pointers.delete(e.pointerId);
+    if(pointers.size<2)prevDist=0;
+    if(pointers.size===0)dragging=false;
+  };
+  stage.addEventListener('pointerup',endPtr);
+  stage.addEventListener('pointercancel',endPtr);
+
+  document.addEventListener('keydown',e=>{
+    if(!viewer.classList.contains('open'))return;
+    if(e.key==='Escape')closeViewer();
+    else if(e.key==='+'||e.key==='=')setScale(scale+0.35);
+    else if(e.key==='-')setScale(scale-0.35);
+    else if(e.key==='0')setScale(1);
+  });
+})();
 
 function updZoomLabel(){$('zReset').textContent=Math.round(zoom*100)+'%'}
 
@@ -423,9 +557,9 @@ function panel(){
   <div class="pic-box">
     <div class="pic-actions">
       <button type="button" id="b_pic">📷 Chọn ảnh từ máy</button>
-      ${sel.pic?'<button type="button" id="b_pic_del">Xóa ảnh</button>':''}
+      ${sel.pic?'<button type="button" id="b_pic_view">🔍 Toàn màn hình</button><button type="button" id="b_pic_del">Xóa ảnh</button>':''}
     </div>
-    ${sel.pic?`<img src="${sel.pic}" alt="Ảnh minh họa">`:'<div class="hint" style="margin-top:6px">Chưa có ảnh — bấm "Chọn ảnh từ máy" để gán ảnh cho ô này.</div>'}
+    ${sel.pic?`<img class="thumb" id="b_pic_img" src="${sel.pic}" alt="Ảnh minh họa" title="Chạm để xem toàn màn hình & zoom">`:'<div class="hint" style="margin-top:6px">Chưa có ảnh — bấm "Chọn ảnh từ máy" để gán ảnh cho ô này.</div>'}
   </div>
   <label>Giải thích / Объяснение</label><textarea id="f_n" rows="4">${esc(sel.n)}</textarea>
   <label>Ví dụ (mỗi dòng một câu) / Примеры</label><textarea id="f_e" rows="4">${esc(sel.e.join('\n'))}</textarea>
@@ -441,6 +575,8 @@ function panel(){
   $('f_e').oninput=e=>{sel.e=e.target.value.split('\n');save()};
 
   $('b_pic').onclick=()=>pickImageForNode(sel);
+  if($('b_pic_view'))$('b_pic_view').onclick=()=>window.openImageViewer(sel.pic,sel.t);
+  if($('b_pic_img'))$('b_pic_img').onclick=()=>window.openImageViewer(sel.pic,sel.t);
   if($('b_pic_del'))$('b_pic_del').onclick=()=>{
     sel.pic='';save();render();panel();
   };
@@ -602,7 +738,7 @@ rvStyle.textContent=`
 #rv .grid b{display:block;font-size:18px}
 #rv .ans{margin-top:14px;padding-top:12px;border-top:1px solid var(--bd)}
 #rv .ans p{margin:6px 0}
-#rv .ans img{max-width:100%;max-height:320px;object-fit:contain;border:1px solid var(--bd);border-radius:10px;margin-top:8px;background:var(--bg)}`;
+#rv .ans img{max-width:100%;max-height:320px;object-fit:contain;border:1px solid var(--bd);border-radius:10px;margin-top:8px;background:var(--bg);cursor:zoom-in}`;
 document.head.appendChild(rvStyle);
 
 const isDue=n=>!n.s||n.s.d<=Date.now();
@@ -651,7 +787,7 @@ function rvCard(){
   rvEl().innerHTML=`<div class="box">
   <div class="cap">Đã nhớ ${done}/${total} · còn ${Q.length} ô · nhóm: ${LAB[boxOf(n)]}</div>
   <div class="cap">${esc(ctx)}</div><h2>${esc(n.t)}</h2>
-  ${shown?`<div class="ans"><img src="${n.pic}" alt="Ảnh minh họa">${n.v?`<p><b>${esc(n.v)}</b></p>`:''}${n.n?`<p>${esc(n.n)}</p>`:''}${(n.e||[]).filter(Boolean).map(x=>`<p><i>${esc(x)}</i></p>`).join('')}</div>
+  ${shown?`<div class="ans"><img class="rv-zoom-pic" src="${n.pic}" alt="Ảnh minh họa" title="Chạm để xem toàn màn hình & zoom">${n.v?`<p><b>${esc(n.v)}</b></p>`:''}${n.n?`<p>${esc(n.n)}</p>`:''}${(n.e||[]).filter(Boolean).map(x=>`<p><i>${esc(x)}</i></p>`).join('')}</div>
   <div class="btns"><button class="no" data-a="no">✗ Không nhớ</button><button class="ok" data-a="yes">✓ Nhớ</button></div>`
   :`<div class="btns"><button data-a="show">Hiện ảnh & đáp án</button></div>`}
   <div class="btns"><button data-a="close">Thoát</button></div></div>`;
@@ -675,6 +811,10 @@ function grade(ok){
   shown=false;save();rvCard();
 }
 function rvClick(e){
+  if(e.target.closest('.rv-zoom-pic') && Q.length){
+    window.openImageViewer(Q[0].n.pic, Q[0].n.t);
+    return;
+  }
   if(e.target.id==='rv')return rvClose();
   const a=e.target.closest('[data-a]');if(!a)return;
   const k=a.dataset.a;
