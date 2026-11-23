@@ -31,7 +31,7 @@ button.link-btn{border-color:#0ea5e9;color:#0284c7}
 
 /* Menu phụ gọn gàng không chiếm chỗ thanh trên cùng */
 .more-wrap{position:relative;display:inline-block}
-.more-menu{display:none;position:fixed;top:52px;right:10px;z-index:40;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px;box-shadow:0 12px 30px rgba(0,0,0,.22);flex-direction:column;gap:6px;min-width:210px;max-height:calc(100dvh - 70px);overflow-y:auto}
+.more-menu{display:none;position:fixed;top:52px;right:10px;z-index:40;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px;box-shadow:0 12px 30px rgba(0,0,0,.22);flex-direction:column;gap:6px;min-width:220px;max-height:calc(100dvh - 70px);overflow-y:auto}
 .more-menu.open{display:flex}
 .more-menu button{width:100%;text-align:left;justify-content:flex-start}
 
@@ -89,6 +89,7 @@ svg text{pointer-events:none}
       <button id="reset">↺ Đặt lại mặc định</button>
       <button id="login">🔑 Đăng nhập Google</button>
       <span id="syncStat" class="hint" style="padding:2px 6px"></span>
+      <span id="memStat" class="hint" style="padding:2px 6px"></span>
     </div>
   </div>
   <input type="file" id="file" accept=".json" hidden>
@@ -216,7 +217,26 @@ function load(){
   }catch(e){}
   return linkSharedNodes(JSON.parse(JSON.stringify(DEFAULT)));
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(maps))}catch(e){}}
+
+function updMemStat(raw){
+  const el=document.getElementById('memStat');
+  if(!el)return;
+  const kb=Math.round((raw.length*2)/1024);
+  el.textContent='Dung lượng dữ liệu: ~'+kb+' KB';
+}
+
+function save(){
+  try{
+    const raw=JSON.stringify(maps);
+    localStorage.setItem(KEY,raw);
+    updMemStat(raw);
+    return true;
+  }catch(e){
+    alert('Không thể lưu vào bộ nhớ trình duyệt (có thể do ảnh quá nhiều / vượt dung lượng ~5MB). Hãy xóa bớt ảnh hoặc xuất JSON sao lưu.');
+    console.error(e);
+    return false;
+  }
+}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const cut=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
 
@@ -273,6 +293,7 @@ function render(){
   $('map').innerHTML=`<svg width="${w*zoom}" height="${h*zoom}" viewBox="0 0 ${w} ${h}">${links}${nodes}</svg>`;
   updZoomLabel();
   updFab();
+  try{updMemStat(JSON.stringify(maps))}catch(e){}
 }
 
 function updFab(){
@@ -325,17 +346,23 @@ function pickImageForNode(node){
   const inp=$('node_pic_input');
   inp.onchange=e=>{
     const f=e.target.files[0];if(!f)return;
+    const prevPic=node.pic||'';
     const r=new FileReader();
     r.onload=()=>{
       const im=new Image();
       im.onload=()=>{
-        const maxW=960,scale=Math.min(1,maxW/im.width);
+        const maxW=720,scale=Math.min(1,maxW/im.width);
         const c=document.createElement('canvas');
-        c.width=Math.round(im.width*scale);
-        c.height=Math.round(im.height*scale);
+        c.width=Math.max(1,Math.round(im.width*scale));
+        c.height=Math.max(1,Math.round(im.height*scale));
         c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-        node.pic=c.toDataURL('image/jpeg',0.82);
-        save();render();if(sel===node)panel();
+        node.pic=c.toDataURL('image/jpeg',0.68);
+        if(!save()){
+          node.pic=prevPic;
+          return;
+        }
+        render();
+        if(sel===node)panel();
       };
       im.src=r.result;
     };
@@ -658,14 +685,21 @@ const ref = () => doc(db, 'ngupham', user.uid);
 
 const origSave = window.save;
 window.save = function () {
-  origSave();
-  try { localStorage.setItem(UPD, Date.now()); } catch (e) {}
+  const ok = origSave();
+  if (!ok) return false;
+  try { localStorage.setItem(UPD, String(Date.now())); } catch (e) {}
   if (user) { clearTimeout(timer); stat('Chờ lưu…'); timer = setTimeout(push, 1500); }
+  return true;
 };
 
 async function push() {
   try {
-    await setDoc(ref(), { data: JSON.stringify(maps), updated: +localStorage.getItem(UPD) || Date.now() });
+    const payload = JSON.stringify(maps);
+    if (payload.length > 900000) {
+      stat('⚠ Dữ liệu >900KB (chỉ lưu máy, không đẩy mây)');
+      return;
+    }
+    await setDoc(ref(), { data: payload, updated: +localStorage.getItem(UPD) || Date.now() });
     stat('✓ Đã đồng bộ');
   } catch (e) { stat('Lỗi đồng bộ'); console.error(e); }
 }
@@ -677,7 +711,7 @@ async function pull() {
     const local = +localStorage.getItem(UPD) || 0;
     if (s.exists() && s.data().updated > local) {
       maps = linkSharedNodes(JSON.parse(s.data().data)); cur = 0;
-      origSave(); localStorage.setItem(UPD, s.data().updated);
+      origSave(); localStorage.setItem(UPD, String(s.data().updated));
       refresh(); stat('✓ Đã tải từ đám mây');
     } else { await push(); }
   } catch (e) { stat('Lỗi đồng bộ'); console.error(e); }
@@ -689,7 +723,7 @@ btn.onclick = () => user
   : signInWithPopup(auth, new GoogleAuthProvider()).catch(e => alert('Lỗi đăng nhập: ' + e.code));
 onAuthStateChanged(auth, u => {
   user = u;
-  btn.textContent = u ? 'Đăng xuất (' + u.email + ')' : 'Đăng nhập Google';
+  btn.textContent = u ? '🔑 Đăng xuất (' + u.email + ')' : '🔑 Đăng nhập Google';
   if (u) pull(); else stat('');
 });
 
