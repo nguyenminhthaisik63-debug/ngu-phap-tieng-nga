@@ -28,6 +28,8 @@ button.link-btn{border-color:#0ea5e9;color:#0284c7}
 .zoom{display:inline-flex;gap:3px;align-items:center}
 .zoom button{min-width:32px;padding:5px 7px;min-height:34px}
 .hint{color:var(--mut);font-size:12px}
+.net-badge{font-size:12px;padding:3px 8px;border-radius:999px;border:1px solid var(--bd);background:var(--bg)}
+.net-badge.offline{border-color:#f59e0b;color:#d97706}
 
 /* Menu phụ gọn gàng không chiếm chỗ thanh trên cùng */
 .more-wrap{position:relative;display:inline-block}
@@ -92,6 +94,7 @@ svg text{pointer-events:none}
     <button id="zReset" title="100%">100%</button>
     <button id="zi" title="Phóng to">+</button>
   </span>
+  <span id="netBadge" class="net-badge">● Online</span>
   <span id="syncStat" class="hint"></span>
   <div class="more-wrap">
     <button id="moreBtn" title="Thêm tùy chọn">⋯ Thêm</button>
@@ -149,6 +152,8 @@ svg text{pointer-events:none}
 
 <script>
 const KEY='ru-grammar-maps-v1';
+const IDB_NAME='ru-grammar-offline-db';
+const IDB_STORE='state';
 const uid=()=>'n_'+Math.random().toString(36).slice(2,9)+Date.now().toString(36);
 const N=(t,v,n,e,c,pic,id)=>({id:id||uid(),t,v:v||'',n:n||'',e:e||[],c:c||[],pic:pic||''});
 
@@ -209,6 +214,61 @@ N('Глаголы движения','Động từ chuyển động','Chia thành
 ])
 ];
 
+/* ===== Lưu trữ bền vững Offline: IndexedDB + localStorage + Persistent Storage ===== */
+var idbPromise = null;
+function openOfflineDB() {
+  if (!("indexedDB" in window)) return Promise.resolve(null);
+  if (idbPromise) return idbPromise;
+  idbPromise = new Promise(function (resolve) {
+    try {
+      var req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = function () {
+        var db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+      };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { resolve(null); };
+    } catch (e) { resolve(null); }
+  });
+  return idbPromise;
+}
+
+function writeOfflineDB(rawMaps, stamp) {
+  return openOfflineDB().then(function (db) {
+    if (!db) return;
+    return new Promise(function (resolve) {
+      try {
+        var tx = db.transaction(IDB_STORE, "readwrite");
+        var st = tx.objectStore(IDB_STORE);
+        st.put({ rawMaps: rawMaps, stamp: stamp || 0 }, "mapsData");
+        tx.oncomplete = function () { resolve(true); };
+        tx.onerror = function () { resolve(false); };
+      } catch (e) { resolve(false); }
+    });
+  });
+}
+
+function readOfflineDB() {
+  return openOfflineDB().then(function (db) {
+    if (!db) return null;
+    return new Promise(function (resolve) {
+      try {
+        var tx = db.transaction(IDB_STORE, "readonly");
+        var st = tx.objectStore(IDB_STORE);
+        var req = st.get("mapsData");
+        req.onsuccess = function () { resolve(req.result || null); };
+        req.onerror = function () { resolve(null); };
+      } catch (e) { resolve(null); }
+    });
+  });
+}
+
+if (navigator.storage && navigator.storage.persist) {
+  navigator.storage.persisted().then(function (ok) {
+    if (!ok) navigator.storage.persist().catch(function () {});
+  }).catch(function () {});
+}
+
 /* ===== Cơ chế liên kết & đồng bộ 2 chiều giữa các sơ đồ ===== */
 function ensureIds(node){
   if(!node.id)node.id=uid();
@@ -264,7 +324,7 @@ function updMemStat(raw){
   const el=document.getElementById('memStat');
   if(!el)return;
   const kb=Math.round((raw.length*2)/1024);
-  el.textContent='Dung lượng dữ liệu: ~'+kb+' KB';
+  el.textContent='Dung lượng dữ liệu: ~'+kb+' KB (Offline sẵn sàng)';
 }
 
 var suaLuc = 0;
@@ -272,23 +332,52 @@ try { suaLuc = Number(localStorage.getItem("soDoSuaLuc")) || 0; } catch (loi) {}
 var dauVanCu = "";
 
 function save(){
-  try{
-    const raw=JSON.stringify(maps);
-    localStorage.setItem(KEY,raw);
-    updMemStat(raw);
-    if (raw !== dauVanCu) {
-      dauVanCu = raw;
-      suaLuc = Math.max(Date.now(), suaLuc + 1);
-      try { localStorage.setItem("soDoSuaLuc", String(suaLuc)); } catch (e) {}
-      if (typeof window.dbHenDay === "function") window.dbHenDay();
-    }
-    return true;
-  }catch(e){
-    alert('Không thể lưu vào bộ nhớ trình duyệt (có thể do ảnh quá nhiều / vượt dung lượng ~5MB). Hãy xóa bớt ảnh hoặc xuất JSON sao lưu.');
-    console.error(e);
+  const raw=JSON.stringify(maps);
+  var lsOk = false;
+  try {
+    localStorage.setItem(KEY, raw);
+    lsOk = true;
+  } catch (e) {
+    console.warn("localStorage đầy, dùng IndexedDB làm bộ nhớ chính:", e);
+  }
+  if (raw !== dauVanCu) {
+    dauVanCu = raw;
+    suaLuc = Math.max(Date.now(), suaLuc + 1);
+    try { localStorage.setItem("soDoSuaLuc", String(suaLuc)); } catch (e) {}
+    writeOfflineDB(raw, suaLuc);
+    if (navigator.onLine && typeof window.dbHenDay === "function") window.dbHenDay();
+  } else {
+    writeOfflineDB(raw, suaLuc);
+  }
+  updMemStat(raw);
+  if (!lsOk && !("indexedDB" in window)) {
+    alert('Không thể lưu vào bộ nhớ trình duyệt (có thể do ảnh quá nhiều). Hãy xóa bớt ảnh hoặc xuất JSON sao lưu.');
     return false;
   }
+  return true;
 }
+
+// Khôi phục dữ liệu từ IndexedDB nếu localStorage bị trống/đầy hoặc bản trong IndexedDB mới hơn
+readOfflineDB().then(function (rec) {
+  if (!rec || !rec.rawMaps) return;
+  try {
+    var dbStamp = Number(rec.stamp) || 0;
+    var parsed = JSON.parse(rec.rawMaps);
+    if (Array.isArray(parsed) && parsed.length && dbStamp > suaLuc) {
+      maps = linkSharedNodes(parsed);
+      cur = 0;
+      sel = null;
+      suaLuc = dbStamp;
+      dauVanCu = JSON.stringify(maps);
+      try {
+        localStorage.setItem(KEY, dauVanCu);
+        localStorage.setItem("soDoSuaLuc", String(suaLuc));
+      } catch (e) {}
+      refresh();
+    }
+  } catch (e) { console.error(e); }
+});
+
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const cut=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
 
@@ -297,6 +386,21 @@ dauVanCu = JSON.stringify(maps);
 let zoom=innerWidth<900?.85:1;
 const W=200,H=52,GX=265,GY=66;
 const $=id=>document.getElementById(id);
+
+function updNetBadge(){
+  const b=$('netBadge');
+  if(!b)return;
+  if(navigator.onLine){
+    b.textContent='● Online';
+    b.classList.remove('offline');
+  }else{
+    b.textContent='📴 Offline (lưu máy)';
+    b.classList.add('offline');
+  }
+}
+window.addEventListener('online', updNetBadge);
+window.addEventListener('offline', updNetBadge);
+updNetBadge();
 
 /* ===== Xem ảnh toàn màn hình & Zoom ===== */
 (function(){
@@ -830,7 +934,7 @@ refresh();
 </script>
 <input type="file" id="node_pic_input" accept="image/*" hidden>
 
-<!-- ===== ĐỒNG BỘ QUA GITHUB GIST (giống cách của app từ vựng) ===== -->
+<!-- ===== ĐỒNG BỘ QUA GITHUB GIST (tự động đẩy khi có mạng) ===== -->
 <script>
 (function () {
   var DB_MOTA = "Ментальные карты Nga - dữ liệu đồng bộ (đừng xóa)";
@@ -861,6 +965,7 @@ refresh();
     document.getElementById("dbCaiDat").style.display = bat ? "none" : "flex";
     document.getElementById("dbDaBat").style.display = bat ? "flex" : "none";
     if (!bat) dbTrang("Chưa bật đồng bộ.");
+    else if (!navigator.onLine) dbTrang("📴 Offline — sẽ đồng bộ khi có mạng");
     else if (dbLoi) dbTrang("⚠ " + dbLoi);
     else dbTrang(dbMeta.lanCuoi ? "✓ Đã đồng bộ lúc " + dbGio(dbMeta.lanCuoi) : "Đã bật · chưa đồng bộ lần nào");
   }
@@ -914,6 +1019,7 @@ refresh();
     sel = null;
     dauVanCu = JSON.stringify(maps);
     try { localStorage.setItem(KEY, dauVanCu); } catch (e) {}
+    writeOfflineDB(dauVanCu, suaLuc);
     updMemStat(dauVanCu);
     suaLuc = Math.max(Date.now(), suaLuc + 1);
     try { localStorage.setItem("soDoSuaLuc", String(suaLuc)); } catch (e) {}
@@ -967,6 +1073,7 @@ refresh();
         localStorage.setItem(KEY, dauVanCu);
         localStorage.setItem("soDoSuaLuc", String(suaLuc));
       } catch (e) {}
+      writeOfflineDB(dauVanCu, suaLuc);
       updMemStat(dauVanCu);
       refresh();
     }
@@ -1002,6 +1109,11 @@ refresh();
 
   function dongBo(thuCong) {
     if (!dbMeta.token) return Promise.resolve();
+    if (!navigator.onLine) {
+      dbVeUI();
+      if (thuCong) alert("Đang offline: dữ liệu đã lưu trên máy, sẽ đồng bộ khi có mạng.");
+      return Promise.resolve();
+    }
     if (dbDangChay) { dbCho = true; return Promise.resolve(); }
     dbDangChay = true;
     dbCho = false;
@@ -1058,21 +1170,24 @@ refresh();
     dbLoi = "";
     dbVeUI();
   };
-  window.addEventListener("online", function () { dbHenDay(500); });
+  window.addEventListener("online", function () { updNetBadge(); dbVeUI(); dbHenDay(500); });
+  window.addEventListener("offline", function () { updNetBadge(); dbVeUI(); });
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) {
-      if (dbHen) { clearTimeout(dbHen); dbHen = null; dongBo(false); }
+      if (dbHen && navigator.onLine) { clearTimeout(dbHen); dbHen = null; dongBo(false); }
     } else {
+      updNetBadge();
+      dbVeUI();
       dbHenDay(500);
     }
   });
   dbVeUI();
-  if (dbMeta.token) dbHenDay(600);
+  if (dbMeta.token && navigator.onLine) dbHenDay(600);
 })();
 </script>
 
 <script type="module">
-if ('serviceWorker' in navigator) {
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').then(reg => {
       reg.addEventListener('updatefound', () => {
