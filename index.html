@@ -31,6 +31,19 @@ button.link-btn{border-color:#0ea5e9;color:#0284c7}
 .net-badge{font-size:12px;padding:3px 8px;border-radius:999px;border:1px solid var(--bd);background:var(--bg)}
 .net-badge.offline{border-color:#f59e0b;color:#d97706}
 
+/* Ô tìm kiếm nhanh & danh sách kết quả */
+.search-wrap{position:relative;display:inline-flex;align-items:center;min-width:170px;max-width:240px;flex:1 1 170px}
+.search-wrap input{width:100%;padding:5px 28px 5px 10px;font-size:14px;min-height:34px}
+.search-clear{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;border:0;padding:2px 6px;min-height:auto;color:var(--mut);font-size:14px;display:none}
+.search-clear.show{display:block}
+.search-drop{display:none;position:fixed;top:52px;left:10px;right:10px;max-width:460px;z-index:45;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.25);max-height:60dvh;overflow-y:auto;padding:6px}
+.search-drop.open{display:block}
+.search-item{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--bd);border-radius:8px;padding:8px 10px;min-height:auto}
+.search-item:last-child{border-bottom:0}
+.search-item:hover,.search-item:active{background:rgba(79,70,229,.12)}
+.search-item b{display:block;font-size:14px}
+.search-item small{display:block;color:var(--mut);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
 /* Menu phụ gọn gàng không chiếm chỗ thanh trên cùng */
 .more-wrap{position:relative;display:inline-block}
 .more-menu{display:none;position:fixed;top:52px;right:10px;z-index:40;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;box-shadow:0 12px 30px rgba(0,0,0,.22);flex-direction:column;gap:6px;min-width:250px;max-height:calc(100dvh - 70px);overflow-y:auto}
@@ -88,6 +101,11 @@ svg text{pointer-events:none}
   <button id="backParent" class="link-btn" style="display:none">↖ Sơ đồ chính</button>
   <button id="addMap" class="primary">+ Sơ đồ</button>
   <button id="rvBtn">🔁 Ôn tập (0)</button>
+  <div class="search-wrap" id="searchWrap">
+    <input type="search" id="searchInp" placeholder="🔍 Tìm nhánh (Nga / Việt)…" aria-label="Tìm nhánh trên sơ đồ" autocomplete="off" spellcheck="false">
+    <button type="button" class="search-clear" id="searchClr" title="Xóa tìm kiếm">✕</button>
+    <div class="search-drop" id="searchDrop" role="listbox"></div>
+  </div>
   <label class="chk"><input type="checkbox" id="hideV"> Ẩn Việt</label>
   <span class="zoom">
     <button id="zo" title="Thu nhỏ">−</button>
@@ -357,7 +375,6 @@ function save(){
   return true;
 }
 
-// Khôi phục dữ liệu từ IndexedDB nếu localStorage bị trống/đầy hoặc bản trong IndexedDB mới hơn
 readOfflineDB().then(function (rec) {
   if (!rec || !rec.rawMaps) return;
   try {
@@ -380,6 +397,7 @@ readOfflineDB().then(function (rec) {
 
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const cut=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
+const normSearch=s=>String(s||'').normalize('NFC').replace(/\u0301/g,'').toLowerCase().replace(/ё/g,'е').trim();
 
 let maps=load(),cur=0,sel=null,NODES=[];
 dauVanCu = JSON.stringify(maps);
@@ -401,6 +419,119 @@ function updNetBadge(){
 window.addEventListener('online', updNetBadge);
 window.addEventListener('offline', updNetBadge);
 updNetBadge();
+
+/* ===== Tìm kiếm nhanh & nhảy thẳng tới nhánh trên sơ đồ ===== */
+(function(){
+  const inp=$('searchInp');
+  const clr=$('searchClr');
+  const drop=$('searchDrop');
+
+  function positionDrop(){
+    const r=inp.getBoundingClientRect();
+    drop.style.top=(r.bottom+6)+'px';
+    drop.style.left=Math.max(10,Math.min(r.left,innerWidth-340))+'px';
+  }
+
+  function searchAllNodes(q){
+    const key=normSearch(q);
+    if(!key)return [];
+    const results=[],seen=new Set();
+    maps.forEach((root,mapIdx)=>{
+      (function walk(node,ancestors){
+        const idKey=mapIdx+':'+node.id;
+        if(!seen.has(idKey)){
+          seen.add(idKey);
+          const hay=normSearch([node.t,node.v,node.n,(node.e||[]).join(' ')].join(' '));
+          if(hay.indexOf(key)!==-1){
+            results.push({
+              mapIdx,
+              mapTitle:root.t,
+              node,
+              ancestors:ancestors.slice(),
+              pathStr:ancestors.map(a=>a.t).join(' › ')
+            });
+          }
+        }
+        (node.c||[]).forEach(ch=>walk(ch,ancestors.concat(node)));
+      })(root,[]);
+    });
+    return results.slice(0,30);
+  }
+
+  function jumpToResult(item){
+    // Mở rộng tất cả nhánh cha nếu đang bị thu gọn để ô hiện lên sơ đồ
+    item.ancestors.forEach(a=>{if(a.x)a.x=0});
+    cur=item.mapIdx;
+    sel=item.node;
+    fillSel();
+    render();
+    panel();
+    drop.classList.remove('open');
+
+    // Cuộn vùng sơ đồ đưa đúng ô được chọn vào giữa màn hình
+    requestAnimationFrame(()=>{
+      const found=NODES.find(o=>o.n===item.node);
+      if(!found)return;
+      const m=$('map');
+      const cx=(found.d*GX+24+W/2)*zoom;
+      const cy=(found.y*GY+24+H/2)*zoom;
+      m.scrollTo({
+        left:Math.max(0,cx-m.clientWidth/2),
+        top:Math.max(0,cy-m.clientHeight/2),
+        behavior:'smooth'
+      });
+    });
+  }
+
+  function renderResults(){
+    const val=inp.value;
+    clr.classList.toggle('show',val.length>0);
+    if(!val.trim()){
+      drop.classList.remove('open');
+      drop.innerHTML='';
+      return;
+    }
+    const list=searchAllNodes(val);
+    positionDrop();
+    drop.innerHTML='';
+    if(!list.length){
+      drop.innerHTML='<div class="hint" style="padding:10px">Không tìm thấy nhánh nào khớp từ khóa.</div>';
+    }else{
+      list.forEach(item=>{
+        const btn=document.createElement('button');
+        btn.type='button';
+        btn.className='search-item';
+        const badge=(item.node.pic?' 🖼':'')+(isLinkedMap(item.node)?' 🔗':'');
+        const sub=[item.node.v, item.pathStr||item.mapTitle].filter(Boolean).join(' · ');
+        btn.innerHTML=`<b>${esc(item.node.t)}${badge}</b><small>${esc(sub)}</small>`;
+        btn.onclick=()=>jumpToResult(item);
+        drop.appendChild(btn);
+      });
+    }
+    drop.classList.add('open');
+  }
+
+  inp.addEventListener('input',renderResults);
+  inp.addEventListener('focus',()=>{if(inp.value.trim())renderResults()});
+  inp.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){
+      drop.classList.remove('open');
+      inp.blur();
+    }else if(e.key==='Enter'){
+      const first=drop.querySelector('.search-item');
+      if(first){e.preventDefault();first.click()}
+    }
+  });
+  clr.onclick=()=>{
+    inp.value='';
+    clr.classList.remove('show');
+    drop.classList.remove('open');
+    inp.focus();
+  };
+  document.addEventListener('click',e=>{
+    if(!e.target.closest('#searchWrap'))drop.classList.remove('open');
+  });
+})();
 
 /* ===== Xem ảnh toàn màn hình & Zoom ===== */
 (function(){
